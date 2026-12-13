@@ -37,6 +37,7 @@
     { n: 25, slug: 'idea-archipelago', name: 'Archipelago',     layout: 'L4', js: 'js/theme-25-idea-archipelago.js' },
     { n: 26, slug: 'terracotta',       name: 'Terracotta',      layout: 'L4', js: 'js/theme-26-terracotta.js' },
     { n: 27, slug: 'scroll-observatory', name: '3D Observatory', layout: 'WORLD', page: 'observatory.html' },
+    { n: 28, slug: 'dots',             name: 'Dots',            layout: 'WORLD', page: 'dots.html' },
   ];
   const MAX = THEMES.length;
 
