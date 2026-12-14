@@ -1,0 +1,122 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,600;1,8..60,600&display=swap');
+/* css/themes/28-dots.css
+ * Theme 28 - Dots. Home page only (js/theme-28-dots.js replaces the standard home page with its own).
+ * Every rule is scoped to html[data-theme="28"] #dots, so base.css and tokens.css cannot reach the template.
+ */
+
+/* the standard home page stays hidden until the script has replaced it (the same four parts it removes) */
+html[data-theme="28"] body > .visually-hidden, html[data-theme="28"] body > .nav-bar,
+html[data-theme="28"] body > main, html[data-theme="28"] body > .site-footer { display: none !important; }
+html[data-theme="28"], html[data-theme="28"] body { height: auto; }
+html[data-theme="28"] body { transition: none; }
+html[data-theme="28"] body { text-rendering: auto; }
+html[data-theme="28"] #dots img, html[data-theme="28"] #dots canvas { max-width: none; }
+html[data-theme="28"] #dots a { text-decoration: underline; }          /* base.css takes underlines off links; this template keeps them */
+
+html[data-theme="28"] { --surface: #faf9f5; --ink: #1a1a18; --muted: #6b6a64; --rule: #dcd9cf; --orange: #f47230; --screen: 100vh; }
+@supports (height: 100svh) { html[data-theme="28"] { --screen: 100svh; } }     /* on a phone: the height with the address bar showing */
+
+html[data-theme="28"], html[data-theme="28"] body { margin: 0; background: var(--surface); color: var(--ink); }
+html[data-theme="28"] body { font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+html[data-theme="28"] #dots a { color: inherit; text-underline-offset: 3px; }
+
+/* ---------- fixed stage: the canvas of dots, and the real photo that covers it at the top ---------- */
+html[data-theme="28"] #dots #stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; overflow: hidden; }   /* the script fixes its height in pixels */
+html[data-theme="28"] #dots #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* the surface-coloured ring hides the edge dots that poke out from under the photo */
+html[data-theme="28"] #dots #photo { position: absolute; border-radius: 50%; object-fit: cover; will-change: opacity; box-shadow: 0 0 0 4px var(--surface); }
+
+/* ---------- names under the groups of papers, and the title shown when pointing at one paper ---------- */
+html[data-theme="28"] #dots #labels { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+html[data-theme="28"] #dots .glabel { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; font-size: 13px; font-weight: 500;
+          line-height: 1.3; color: #3b3a36; visibility: hidden; will-change: transform, opacity; }
+html[data-theme="28"] #dots .glabel small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+html[data-theme="28"] #dots #halo { position: fixed; left: 0; top: 0; z-index: 4; border: 1.8px solid var(--ink); border-radius: 50%; pointer-events: none; opacity: 0; }
+html[data-theme="28"] #dots #tip { position: fixed; left: 0; top: 0; z-index: 5; max-width: min(340px, 86vw); padding: 9px 13px; border-radius: 7px; background: var(--ink);
+       color: #fff; font-size: 14px; line-height: 1.35; text-decoration: none; pointer-events: none; opacity: 0; transition: opacity .12s; }
+html[data-theme="28"] #dots #tip.on { opacity: 1; }
+html[data-theme="28"] #dots #tip.pinned { pointer-events: auto; }
+html[data-theme="28"] #dots #tip span { display: block; margin-top: 2px; font-size: 12.5px; color: #cfcdc4; }
+
+/* ---------- the cue at the bottom that says there is more below ---------- */
+html[data-theme="28"] #dots #cue { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 3; transform: translate(-50%, 6px);
+       display: flex; align-items: center; gap: 6px; padding: 5px 11px 5px 13px; border: 1px solid var(--rule); border-radius: 999px;
+       background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--muted); font: 500 12px/1.2 Inter, system-ui, sans-serif;
+       letter-spacing: .02em; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .4s, transform .4s, visibility 0s .4s; }
+html[data-theme="28"] #dots #cue.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .4s, transform .4s; }
+html[data-theme="28"] #dots #cue:hover { color: var(--ink); border-color: #b9b5a8; }
+html[data-theme="28"] #dots #cue svg { width: 12px; height: 12px; animation: dots-bob 1.6s ease-in-out infinite; }
+@keyframes dots-bob { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { html[data-theme="28"] #dots #cue svg { animation: none; } }
+
+/* ---------- scrolling copy ---------- */
+html[data-theme="28"] #dots header { position: fixed; top: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: baseline;
+         padding: 18px 6vw; font-size: 13px; color: var(--muted); }
+html[data-theme="28"] #dots header a { text-decoration: none; color: var(--ink); font-weight: 600; }
+html[data-theme="28"] #dots header nav { display: flex; gap: 18px; }
+html[data-theme="28"] #dots header nav a { font-weight: 500; color: var(--muted); }
+html[data-theme="28"] #dots header nav a:hover { color: var(--ink); }
+html[data-theme="28"] #dots .skip { position: absolute; left: -999px; top: 0; z-index: 9; padding: 8px 12px; background: var(--ink); color: #fff; }
+html[data-theme="28"] #dots .skip:focus { left: 8px; top: 8px; }
+html[data-theme="28"] #dots main { position: relative; z-index: 1; }
+html[data-theme="28"] #dots .pin { position: sticky; top: 0; height: var(--screen); display: flex; align-items: center; }
+html[data-theme="28"] #dots .copy { width: min(26rem, 30vw); margin-left: 6vw; }
+html[data-theme="28"] #dots .kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+html[data-theme="28"] #dots h1, html[data-theme="28"] #dots h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; line-height: 1.08; letter-spacing: -.01em; margin: 0 0 18px; }
+html[data-theme="28"] #dots h1 { font-size: clamp(2.4rem, 4.4vw, 4.2rem); }
+html[data-theme="28"] #dots h2 { font-size: clamp(1.9rem, 3vw, 2.9rem); }
+html[data-theme="28"] #dots h2.q { font-size: clamp(1.5rem, 2.3vw, 2.2rem); line-height: 1.15; }      /* a question used as a headline runs longer */
+html[data-theme="28"] #dots .copy p { margin: 0 0 14px; }
+html[data-theme="28"] #dots .copy ul { list-style: none; margin: 0 0 14px; padding: 0; }
+html[data-theme="28"] #dots .copy li { padding: 9px 0; border-top: 1px solid var(--rule); }
+html[data-theme="28"] #dots .copy li:last-child { border-bottom: 1px solid var(--rule); }
+html[data-theme="28"] #dots .copy li a { text-decoration: none; }
+html[data-theme="28"] #dots .copy li a:hover { text-decoration: underline; }
+html[data-theme="28"] #dots .papers li { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.4; }
+html[data-theme="28"] #dots .papers li::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); }
+html[data-theme="28"] #dots .papers a { flex: 1; }
+html[data-theme="28"] #dots .yr { font-size: 13px; color: var(--muted); white-space: nowrap; }
+html[data-theme="28"] #dots .small { font-size: 13px; color: var(--muted); }
+html[data-theme="28"] #dots .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+html[data-theme="28"] #dots .links a { white-space: nowrap; }
+html[data-theme="28"] #dots .role { font-weight: 500; }
+html[data-theme="28"] #dots .hint { margin-top: 30px; font-size: 13px; color: var(--muted); }
+/* the key to the colours of the circles */
+html[data-theme="28"] #dots .copy .key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+html[data-theme="28"] #dots .key span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+html[data-theme="28"] #dots .key i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+html[data-theme="28"] #dots .k-blue { background: #257de0; } html[data-theme="28"] #dots .k-orange { background: var(--orange); } html[data-theme="28"] #dots .k-slate { background: #4a5a70; }
+html[data-theme="28"] #dots .k-pale { background: #d9d6cb; box-shadow: inset 0 0 0 1px #c4c0b3; }
+html[data-theme="28"] #dots .k-ring { border: 1.6px dashed var(--muted); }
+html[data-theme="28"] #dots .glabel.next { color: var(--ink); font-weight: 600; }
+html[data-theme="28"] #dots #secEnd .links { font-size: 18px; margin-bottom: 22px; }
+html[data-theme="28"] #dots #rotationNote { margin-top: 22px; }
+
+@media (max-width: 859px) {
+  html[data-theme="28"] #dots header { padding: 14px 6vw; }
+  html[data-theme="28"] #dots .pin { align-items: flex-end; }
+  html[data-theme="28"] #dots .copy { width: auto; margin: 0 5vw 5vh; padding: 16px 18px; border-radius: 14px;
+          background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); }
+  html[data-theme="28"] #dots h1 { font-size: 2.3rem; } html[data-theme="28"] #dots h2 { font-size: 1.7rem; } html[data-theme="28"] #dots h2.q { font-size: 1.35rem; }
+  html[data-theme="28"] body { font-size: 16px; }
+  html[data-theme="28"] #dots .copy li { padding: 6px 0; }
+  html[data-theme="28"] #dots .papers li { font-size: 14px; }
+  html[data-theme="28"] #dots .copy .more { display: none; }
+  html[data-theme="28"] #dots #projects { display: flex; flex-wrap: wrap; gap: 6px; }          /* six projects as chips, so the card stays short */
+  html[data-theme="28"] #dots #projects li, html[data-theme="28"] #dots #projects li:last-child { padding: 3px 11px; border: 1px solid var(--rule); border-radius: 999px; font-size: 13px; }
+  html[data-theme="28"] #dots .hint { margin-top: 16px; }
+  html[data-theme="28"] #dots #cue { bottom: max(8px, env(safe-area-inset-bottom)); }
+  html[data-theme="28"] #dots .glabel { font-size: 12px; } html[data-theme="28"] #dots .glabel small { font-size: 11px; }
+  html[data-theme="28"] #dots header nav { gap: 14px; }
+  html[data-theme="28"] #dots .copy .key { gap: 3px 12px; font-size: 12px; margin-bottom: 8px; }
+  html[data-theme="28"] #dots #secEnd .links { font-size: 16px; margin-bottom: 12px; }
+  html[data-theme="28"] #dots #secEnd ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+  html[data-theme="28"] #dots #secEnd li, html[data-theme="28"] #dots #secEnd li:last-child { padding: 0; border: 0; font-size: 14px; }
+  html[data-theme="28"] #dots #secEnd li a { text-decoration: underline; }
+  html[data-theme="28"] #dots #rotationNote { margin-top: 12px; }
+}
+
+/* ?p=N static mode: no scrolling, one section shown (used for screenshots) */
+html[data-theme="28"] body.static #dots main { position: fixed; inset: 0; }
+html[data-theme="28"] body.static #dots .step { position: absolute; inset: 0; height: auto !important; visibility: hidden; }
+html[data-theme="28"] body.static #dots .step.on { visibility: visible; }

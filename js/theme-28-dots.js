@@ -1,224 +1,104 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kiran Garimella</title>
-  <meta name="description" content="Kiran Garimella, Assistant Professor at Rutgers. Computational social science, misinformation, AI for the public good." />
-  <meta name="theme-color" content="#faf9f5" />
-  <meta property="og:title" content="Kiran Garimella" />
-  <meta property="og:description" content="Assistant Professor at Rutgers. Computational social science, misinformation, AI for the public good." />
-  <meta property="og:image" content="kiran_img.png" />
-  <script>
-    /* When the home page's theme rotation sent the visitor here, a reload goes back for another theme (as on observatory.html). */
-    (function () {
-      var url = new URL(location.href);
-      if (!url.searchParams.has('rotation')) return;
-      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      if (nav && nav.type === 'reload') location.replace('index.html?reroll=1');
-    })();
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,600&display=swap" rel="stylesheet">
-  <style>
-    :root { --surface: #faf9f5; --ink: #1a1a18; --muted: #6b6a64; --rule: #dcd9cf; --orange: #f47230; --screen: 100vh; }
-    @supports (height: 100svh) { :root { --screen: 100svh; } }     /* on a phone: the height with the address bar showing */
-    * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--surface); color: var(--ink); }
-    body { font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
-    a { color: inherit; text-underline-offset: 3px; }
+/* js/theme-28-dots.js
+ * Theme 28 - Dots. Home page only. Replaces the standard home page with its own: the portrait breaks
+ * into dots that re-form, as the visitor scrolls, into the polarization network, the map of papers by
+ * research question, the classroom photo, and a last empty ring for the visitor's question.
+ * Everything it shows comes from data.js; nothing here names a particular paper.
+ * Static mode for screenshots: ?theme=28&p=N (N in screen heights); ?cue=1|2 shows the scroll cue.
+ */
+(function () {
+  'use strict';
+  if (document.documentElement.getAttribute('data-theme') !== '28') return;
+  if (!document.querySelector('.hero-section')) return;           // the home page only
 
-    /* ---------- fixed stage: the canvas of dots, and the real photo that covers it at the top ---------- */
-    #stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; overflow: hidden; }   /* the script fixes its height in pixels */
-    #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    /* the surface-coloured ring hides the edge dots that poke out from under the photo */
-    #photo { position: absolute; border-radius: 50%; object-fit: cover; will-change: opacity; box-shadow: 0 0 0 4px var(--surface); }
+  // The standard home page is already in the document (filled in from data.js); this template takes its place.
+  document.querySelectorAll('body > .visually-hidden, body > .nav-bar, body > main, body > .site-footer').forEach(n => n.remove());
+  const root = document.createElement('div');
+  root.id = 'dots';
+  root.innerHTML = `
+<a class="skip" href="index.html?theme=2">Skip to the standard site</a>
+<header>
+  <a href="#top">K.G.</a>
+  <nav aria-label="Primary">
+    <a href="publications.html">Publications</a>
+    <a href="projects.html">Projects</a>
+    <a href="index.html?theme=2">Standard site</a>
+  </nav>
+</header>
 
-    /* ---------- names under the groups of papers, and the title shown when pointing at one paper ---------- */
-    #labels { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-    .glabel { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; font-size: 13px; font-weight: 500;
-              line-height: 1.3; color: #3b3a36; visibility: hidden; will-change: transform, opacity; }
-    .glabel small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
-    #halo { position: fixed; left: 0; top: 0; z-index: 4; border: 1.8px solid var(--ink); border-radius: 50%; pointer-events: none; opacity: 0; }
-    #tip { position: fixed; left: 0; top: 0; z-index: 5; max-width: min(340px, 86vw); padding: 9px 13px; border-radius: 7px; background: var(--ink);
-           color: #fff; font-size: 14px; line-height: 1.35; text-decoration: none; pointer-events: none; opacity: 0; transition: opacity .12s; }
-    #tip.on { opacity: 1; }
-    #tip.pinned { pointer-events: auto; }
-    #tip span { display: block; margin-top: 2px; font-size: 12.5px; color: #cfcdc4; }
+<div id="stage" aria-hidden="true">
+  <canvas id="gl"></canvas>
+  <img id="photo" src="kiran_img.png" alt="" />
+</div>
+<div id="labels"></div>
+<div id="halo"></div>
+<a id="tip" target="_blank" rel="noopener"><b></b><span></span></a>
 
-    /* ---------- the cue at the bottom that says there is more below ---------- */
-    #cue { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 3; transform: translate(-50%, 6px);
-           display: flex; align-items: center; gap: 6px; padding: 5px 11px 5px 13px; border: 1px solid var(--rule); border-radius: 999px;
-           background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--muted); font: 500 12px/1.2 Inter, system-ui, sans-serif;
-           letter-spacing: .02em; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .4s, transform .4s, visibility 0s .4s; }
-    #cue.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .4s, transform .4s; }
-    #cue:hover { color: var(--ink); border-color: #b9b5a8; }
-    #cue svg { width: 12px; height: 12px; animation: bob 1.6s ease-in-out infinite; }
-    @keyframes bob { 50% { transform: translateY(3px); } }
-    @media (prefers-reduced-motion: reduce) { #cue svg { animation: none; } }
+<main id="main">
+  <section class="step" data-h="1.5" id="top">
+    <div class="pin"><div class="copy">
+      <h1 id="name">Kiran Garimella</h1>
+      <p class="role" id="role"></p>
+    </div></div>
+  </section>
 
-    /* ---------- scrolling copy ---------- */
-    header { position: fixed; top: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: baseline;
-             padding: 18px 6vw; font-size: 13px; color: var(--muted); }
-    header a { text-decoration: none; color: var(--ink); font-weight: 600; }
-    header nav { display: flex; gap: 18px; }
-    header nav a { font-weight: 500; color: var(--muted); }
-    header nav a:hover { color: var(--ink); }
-    .skip { position: absolute; left: -999px; top: 0; z-index: 9; padding: 8px 12px; background: var(--ink); color: #fff; }
-    .skip:focus { left: 8px; top: 8px; }
-    main { position: relative; z-index: 1; }
-    .pin { position: sticky; top: 0; height: var(--screen); display: flex; align-items: center; }
-    .copy { width: min(26rem, 30vw); margin-left: 6vw; }
-    .kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
-    h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; line-height: 1.08; letter-spacing: -.01em; margin: 0 0 18px; }
-    h1 { font-size: clamp(2.4rem, 4.4vw, 4.2rem); }
-    h2 { font-size: clamp(1.9rem, 3vw, 2.9rem); }
-    h2.q { font-size: clamp(1.5rem, 2.3vw, 2.2rem); line-height: 1.15; }      /* a question used as a headline runs longer */
-    .copy p { margin: 0 0 14px; }
-    .copy ul { list-style: none; margin: 0 0 14px; padding: 0; }
-    .copy li { padding: 9px 0; border-top: 1px solid var(--rule); }
-    .copy li:last-child { border-bottom: 1px solid var(--rule); }
-    .copy li a { text-decoration: none; }
-    .copy li a:hover { text-decoration: underline; }
-    .papers li { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.4; }
-    .papers li::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); }
-    .papers a { flex: 1; }
-    .yr { font-size: 13px; color: var(--muted); white-space: nowrap; }
-    .small { font-size: 13px; color: var(--muted); }
-    .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-    .links a { white-space: nowrap; }
-    .role { font-weight: 500; }
-    .hint { margin-top: 30px; font-size: 13px; color: var(--muted); }
-    /* the key to the colours of the circles */
-    .copy .key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
-    .key span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-    .key i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
-    .k-blue { background: #257de0; } .k-orange { background: var(--orange); } .k-slate { background: #4a5a70; }
-    .k-pale { background: #d9d6cb; box-shadow: inset 0 0 0 1px #c4c0b3; }
-    .k-ring { border: 1.6px dashed var(--muted); }
-    .glabel.next { color: var(--ink); font-weight: 600; }
-    #secEnd .links { font-size: 18px; margin-bottom: 22px; }
-    #rotationNote { margin-top: 22px; }
-    .noscript { position: relative; z-index: 6; margin: 90px 6vw; max-width: 30rem; }
+  <section class="step" data-h="2.1" id="secRes">
+    <div class="pin"><div class="copy">
+      <p class="kicker">Research</p>
+      <h2 class="q" id="resHead"></h2>
+      <p>It started with polarization, the subject of my PhD: networks like this one, where people split into two groups with few links between them.</p>
+      <p class="hint" id="resNote"></p>
+    </div></div>
+  </section>
 
-    @media (max-width: 859px) {
-      header { padding: 14px 6vw; }
-      .pin { align-items: flex-end; }
-      .copy { width: auto; margin: 0 5vw 5vh; padding: 16px 18px; border-radius: 14px;
-              background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); }
-      h1 { font-size: 2.3rem; } h2 { font-size: 1.7rem; } h2.q { font-size: 1.35rem; }
-      body { font-size: 16px; }
-      .copy li { padding: 6px 0; }
-      .papers li { font-size: 14px; }
-      .copy .more { display: none; }
-      #projects { display: flex; flex-wrap: wrap; gap: 6px; }          /* six projects as chips, so the card stays short */
-      #projects li, #projects li:last-child { padding: 3px 11px; border: 1px solid var(--rule); border-radius: 999px; font-size: 13px; }
-      .hint { margin-top: 16px; }
-      #cue { bottom: max(8px, env(safe-area-inset-bottom)); }
-      .glabel { font-size: 12px; } .glabel small { font-size: 11px; }
-      header nav { gap: 14px; }
-      .copy .key { gap: 3px 12px; font-size: 12px; margin-bottom: 8px; }
-      #secEnd .links { font-size: 16px; margin-bottom: 12px; }
-      #secEnd ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
-      #secEnd li, #secEnd li:last-child { padding: 0; border: 0; font-size: 14px; }
-      #secEnd li a { text-decoration: underline; }
-      #rotationNote { margin-top: 12px; }
-    }
+  <section class="step" data-h="2.0" id="secMap">
+    <div class="pin"><div class="copy">
+      <p class="kicker">Papers</p>
+      <h2>The questions behind the papers</h2>
+      <p>Each circle is one paper. They sit with the question they try to answer, in the order I took the questions up.</p>
+      <p class="key"><span><i class="k-slate"></i>One paper</span><span><i class="k-ring"></i>Under review</span></p>
+      <p class="small" id="pointHint"></p>
+    </div></div>
+  </section>
 
-    /* ?p=N static mode: no scrolling, one section shown (used for screenshots) */
-    body.static main { position: fixed; inset: 0; }
-    body.static .step { position: absolute; inset: 0; height: auto !important; visibility: hidden; }
-    body.static .step.on { visibility: visible; }
-  </style>
-</head>
-<body>
+  <!-- one section per question is added here by the script, from PROJECTS in data.js -->
 
-  <a class="skip" href="index.html?theme=2">Skip to the standard site</a>
-  <header>
-    <a href="#top">K.G.</a>
-    <nav aria-label="Primary">
-      <a href="publications.html">Publications</a>
-      <a href="projects.html">Projects</a>
-      <a href="index.html?theme=2">Standard site</a>
-    </nav>
-  </header>
-  <noscript><p class="noscript">This version of the page needs JavaScript. <a href="index.html?theme=2">Open the standard site instead.</a></p></noscript>
+  <section class="step" data-h="1.9" id="secNow">
+    <div class="pin"><div class="copy">
+      <p class="kicker">Now</p>
+      <h2>What I’m working on</h2>
+      <ul id="projects"></ul>
+      <p class="key" id="nowKey"></p>
+      <p class="links"><a href="projects.html">Projects →</a><a href="publications.html">All publications →</a></p>
+    </div></div>
+  </section>
 
-  <div id="stage" aria-hidden="true">
-    <canvas id="gl"></canvas>
-    <img id="photo" src="kiran_img.png" alt="" />
-  </div>
-  <div id="labels"></div>
-  <div id="halo"></div>
-  <a id="tip" target="_blank" rel="noopener"><b></b><span></span></a>
+  <section class="step" data-h="2.0" id="secTeach">
+    <div class="pin"><div class="copy">
+      <p class="kicker">Teaching</p>
+      <h2>Courses at Rutgers</h2>
+      <ul id="courses"></ul>
+    </div></div>
+  </section>
 
-  <main id="main">
-    <section class="step" data-h="1.5" id="top">
-      <div class="pin"><div class="copy">
-        <h1 id="name">Kiran Garimella</h1>
-        <p class="role" id="role"></p>
-      </div></div>
-    </section>
+  <section class="step" data-h="1.6" id="secEnd">
+    <div class="pin"><div class="copy">
+      <p class="kicker">Get in touch</p>
+      <h2>Working on a related question?</h2>
+      <p class="links" id="contact"></p>
+      <ul>
+        <li><a id="journey" href="about-journey.html">How I got here →</a></li>
+        <li><a href="publications.html">All publications →</a></li>
+        <li><a href="media.html">Talks and press →</a></li>
+      </ul>
+      <p class="small" id="rotationNote"></p>
+    </div></div>
+  </section>
+</main>
 
-    <section class="step" data-h="2.1" id="secRes">
-      <div class="pin"><div class="copy">
-        <p class="kicker">Research</p>
-        <h2 class="q" id="resHead"></h2>
-        <p>It started with polarization, the subject of my PhD: networks like this one, where people split into two groups with few links between them.</p>
-        <p class="hint" id="resNote"></p>
-      </div></div>
-    </section>
+<button id="cue" type="button" title="Go to the next part"><span id="cueText">Scroll</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+`;
+  document.body.prepend(root);
 
-    <section class="step" data-h="2.0" id="secMap">
-      <div class="pin"><div class="copy">
-        <p class="kicker">Papers</p>
-        <h2>The questions behind the papers</h2>
-        <p>Each circle is one paper. They sit with the question they try to answer, in the order I took the questions up.</p>
-        <p class="key"><span><i class="k-slate"></i>One paper</span><span><i class="k-ring"></i>Under review</span></p>
-        <p class="small" id="pointHint"></p>
-      </div></div>
-    </section>
-
-    <!-- one section per question is added here by the script, from PROJECTS in data.js -->
-
-    <section class="step" data-h="1.9" id="secNow">
-      <div class="pin"><div class="copy">
-        <p class="kicker">Now</p>
-        <h2>What I’m working on</h2>
-        <ul id="projects"></ul>
-        <p class="key" id="nowKey"></p>
-        <p class="links"><a href="projects.html">Projects →</a><a href="publications.html">All publications →</a></p>
-      </div></div>
-    </section>
-
-    <section class="step" data-h="2.0" id="secTeach">
-      <div class="pin"><div class="copy">
-        <p class="kicker">Teaching</p>
-        <h2>Courses at Rutgers</h2>
-        <ul id="courses"></ul>
-      </div></div>
-    </section>
-
-    <section class="step" data-h="1.6" id="secEnd">
-      <div class="pin"><div class="copy">
-        <p class="kicker">Get in touch</p>
-        <h2>Working on a related question?</h2>
-        <p class="links" id="contact"></p>
-        <ul>
-          <li><a id="journey" href="about-journey.html">How I got here →</a></li>
-          <li><a href="publications.html">All publications →</a></li>
-          <li><a href="media.html">Talks and press →</a></li>
-        </ul>
-        <p class="small" id="rotationNote" hidden>This is one of several designs of this site. Reload for another.</p>
-      </div></div>
-    </section>
-  </main>
-
-  <button id="cue" type="button" title="Go to the next part"><span id="cueText">Scroll</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-
-  <script src="data.js?v=2"></script>
-  <script>
   (() => {
     'use strict';
 
@@ -236,7 +116,8 @@
     $('pointHint').textContent = matchMedia('(hover: none)').matches ? 'Tap any circle for its title.' : 'Point at any circle for its title.';
     PROJ.forEach(p => $('projects').append(el('li', '', p.title)));
     if (P.journeyUrl) $('journey').href = P.journeyUrl;
-    if (new URLSearchParams(location.search).has('rotation')) $('rotationNote').hidden = false;
+    const TH = window.__theme;   // the line every template shows: which one this is, and that a reload brings another
+    if (TH) $('rotationNote').textContent = `Designed with Claude. Reload for a different template (${TH.current.name} · #${TH.current.n}/${TH.THEMES.length})`;   // no break inside the brackets
     const S = P.socials || {};
     [['Email', P.email && 'mailto:' + P.email], ['CV', P.cvUrl || S.cv], ['Google Scholar', S.scholar], ['GitHub', S.github], ['LinkedIn', S.linkedin], ['Blog', P.blog]]
       .forEach(([label, href]) => { if (!href) return; const a = el('a', '', label); a.href = href; $('contact').append(a); });
@@ -1226,6 +1107,4 @@
     if (photo.complete && photo.naturalWidth) go(); else photo.addEventListener('load', go, { once: true });
     requestAnimationFrame(frame);
   })();
-  </script>
-</body>
-</html>
+})();

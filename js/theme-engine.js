@@ -37,9 +37,12 @@
     { n: 25, slug: 'idea-archipelago', name: 'Archipelago',     layout: 'L4', js: 'js/theme-25-idea-archipelago.js' },
     { n: 26, slug: 'terracotta',       name: 'Terracotta',      layout: 'L4', js: 'js/theme-26-terracotta.js' },
     { n: 27, slug: 'scroll-observatory', name: '3D Observatory', layout: 'WORLD', page: 'observatory.html' },
-    { n: 28, slug: 'dots',             name: 'Dots',            layout: 'WORLD', page: 'dots.html' },
+    // homeOnly: the template replaces the whole home page, so the other pages get a different template
+    { n: 28, slug: 'dots',             name: 'Dots',            layout: 'DOTS',  js: 'js/theme-28-dots.js', homeOnly: true },
   ];
   const MAX = THEMES.length;
+  // templates that only the home page can show: ones on a page of their own, and ones that replace the home page
+  const homeOnly = t => !!(t.page || t.homeOnly);
 
   const url = new URL(location.href);
   const pageName = url.pathname.split('/').pop();
@@ -67,13 +70,18 @@
   } else if (!reroll && forcedTheme >= 1 && forcedTheme <= MAX) {
     pick = forcedTheme;
   } else if (!reroll && navType !== 'reload' && sessionTheme >= 1 && sessionTheme <= MAX &&
-             (isHomePage || !THEMES.find(t => t.n === sessionTheme).page)) {
+             (isHomePage || !homeOnly(THEMES.find(t => t.n === sessionTheme)))) {
     // In-session navigation (link click or back/forward) — keep the same theme.
     pick = sessionTheme;
   } else {
     // Fresh reload, fresh tab, or no session — pick a new random theme (≠ last).
-    const candidates = THEMES.filter(t => t.n !== last && (isHomePage || !t.page)).map(t => t.n);
+    const candidates = THEMES.filter(t => t.n !== last && (isHomePage || !homeOnly(t))).map(t => t.n);
     pick = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  // A template that replaces the home page has nothing to draw on another page (asked for with ?theme= or the ? picker).
+  if (!isHomePage && THEMES.find(t => t.n === pick).homeOnly) {
+    const others = THEMES.filter(t => t.n !== last && !homeOnly(t)).map(t => t.n);
+    pick = others[Math.floor(Math.random() * others.length)];
   }
   localStorage.setItem('last_theme', String(pick));
   sessionStorage.setItem('current_theme', String(pick));

@@ -13,6 +13,9 @@
   const img = document.getElementById('faceImg');
   const frame = document.getElementById('faceFrame');
   if (!img || !frame) return;
+  // a template that replaces the home page (theme 28) removes this face: don't fetch gaze images for it
+  const T = window.__theme && window.__theme.current;
+  if (T && T.homeOnly) return;
 
   const VALUES = [-15, -12, -9, -6, -3, 0, 3, 6, 9, 12, 15];
 
