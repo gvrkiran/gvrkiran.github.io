@@ -39,6 +39,7 @@
     { n: 27, slug: 'scroll-observatory', name: '3D Observatory', layout: 'WORLD', page: 'observatory.html' },
     // homeOnly: the template replaces the whole home page, so the other pages get a different template
     { n: 28, slug: 'dots',             name: 'Dots',            layout: 'DOTS',  js: 'js/theme-28-dots.js', homeOnly: true },
+    { n: 29, slug: 'campus',           name: 'Campus Tour',     layout: 'CAMPUS', js: 'js/theme-29-campus.js', homeOnly: true },
   ];
   const MAX = THEMES.length;
   // templates that only the home page can show: ones on a page of their own, and ones that replace the home page
